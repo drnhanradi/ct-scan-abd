@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CT Scan Ổ Bụng Masterclass | Dr. Radiology</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f3f4f6; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .svg-ct { transition: all 0.4s ease; } /* Hiệu ứng chuyển phase mượt mà cho SVG */
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- DỮ LIỆU THƯ VIỆN BỆNH LÝ (ĐÃ BỔ SUNG ĐẦY ĐỦ CÁC CƠ QUAN) ---
+        const libraryData = [
+            {
+                organ: "Gan (Liver)",
+                benign: [
+                    { name: "Nang gan đơn thuần (Hepatic Cyst)", prevalence: "5-10% dân số", keynote: "Đậm độ dịch (<15 HU), đồng nhất, ranh giới rõ, thành mỏng, KHÔNG ngấm thuốc sau tiêm ở mọi thì." },
+                    { name: "U máu (Hemangioma)", prevalence: "5-20% dân số", keynote: "Ngấm thuốc thành nốt ở ngoại vi (thì ĐM), lấp đầy dần vào trung tâm (hướng tâm) ở thì TMC và thì muộn. Đồng đậm độ với mạch máu." },
+                    { name: "Tăng sản thể nốt khu trú (FNH)", prevalence: "1-2% (thường nữ trẻ)", keynote: "Ngấm thuốc mạnh, đồng nhất thì ĐM (trừ sẹo). Có 'sẹo trung tâm' hình sao ngấm thuốc chậm ở thì muộn." },
+                    { name: "U tuyến gan (Hepatic Adenoma)", prevalence: "0.003% (liên quan thuốc tránh thai)", keynote: "Ngấm thuốc không đồng nhất thì ĐM, có thể có vỏ bọc, hay có xuất huyết hoặc mỡ bên trong (giảm đậm độ)." },
+                    { name: "Áp xe gan (Liver Abscess)", prevalence: "0.5-1% bệnh lý gan", keynote: "Khối dạng nang dịch phức tạp, thành dày ngấm thuốc mạnh, có thể có dấu hiệu 'viền đôi' (double target sign), đôi khi có khí bên trong." }
+                ],
+                malignant: [
+                    { name: "Ung thư biểu mô TB gan (HCC)", prevalence: "75-85% K gan nguyên phát", keynote: "Tam chứng kinh điển: Nền gan xơ + Ngấm thuốc mạnh thì ĐM (Wash-in) + Thải thuốc nhanh thì TMC/Muộn (Wash-out). Có thể có vỏ bọc (capsule)." },
+                    { name: "Ung thư đường mật trong gan (ICC)", prevalence: "10-15% K gan nguyên phát", keynote: "Khối giới hạn không rõ, co kéo bao gan, dãn đường mật ngoại vi. Ngấm thuốc ít thì ĐM, ngấm thuốc DẦN DẦN vào trung tâm ở thì muộn do tổ chức xơ." },
+                    { name: "Di căn gan (Liver Metastases)", prevalence: "Rất phổ biến", keynote: "Đa ổ, hình ảnh 'mắt bò' (bull's eye) hoặc hình bia bắn. Ngấm thuốc viền ngoại vi, có thể giàu hoặc nghèo mạch." },
+                    { name: "U nguyên bào gan (Hepatoblastoma)", prevalence: "Rất hiếm (trẻ em)", keynote: "Khối u lớn, rắn, không đồng nhất, thường có vôi hóa thô bên trong, AFP tăng rất cao." },
+                    { name: "Sarcoma mạch máu (Angiosarcoma)", prevalence: "Cực hiếm (<1% K gan)", keynote: "Khối u kích thước lớn, đa ổ. Ngấm thuốc mạnh, lộn xộn, dễ xuất huyết vỡ." }
+                ]
+            },
+            {
+                organ: "Đường mật & Túi mật (Biliary Tract)",
+                benign: [
+                    { name: "Sỏi túi mật / Sỏi đường mật (Cholelithiasis)", prevalence: "10-15% dân số", keynote: "Tăng đậm độ tự nhiên (nếu sỏi cholesterol có thể đồng hoặc giảm đậm độ). Không ngấm thuốc. Gây dãn đường mật thượng lưu." },
+                    { name: "Viêm túi mật cấp (Acute Cholecystitis)", prevalence: "Cấp cứu phổ biến", keynote: "Thành túi mật dày >3mm, thâm nhiễm mỡ quanh túi mật, căng to, thường kèm sỏi kẹt cổ." },
+                    { name: "Polyp túi mật (Gallbladder Polyp)", prevalence: "5%", keynote: "Nụ sùi nhỏ gắn thành túi mật, không di chuyển theo tư thế. Kích thước > 10mm cần theo dõi K." },
+                    { name: "Nang ống mật chủ (Choledochal cyst)", prevalence: "Hiếm", keynote: "Dãn bẩm sinh thành nang của đường mật trong hoặc ngoài gan (Phân loại Todani)." },
+                    { name: "Bệnh Caroli", prevalence: "Rất hiếm", keynote: "Dãn dạng nang đường mật TRONG gan lan tỏa. Có dấu hiệu 'chấm trung tâm' (central dot sign) tĩnh mạch cửa." }
+                ],
+                malignant: [
+                    { name: "Ung thư túi mật (Gallbladder Carcinoma)", prevalence: "Phổ biến nhất của K đường mật", keynote: "Dày thành khu trú bất đối xứng hoặc khối sùi lấp đầy túi mật, xâm lấn nhu mô gan lân cận." },
+                    { name: "Ung thư đường mật rốn gan (Klatskin Tumor)", prevalence: "Phổ biến vùng rốn", keynote: "Khối nghèo mạch ngấm thuốc chậm ở thì muộn, gây tắc nghẽn dãn đường mật trong gan lan tỏa, túi mật xẹp." },
+                    { name: "Ung thư đường mật ngoài gan (Distal Cholangiocarcinoma)", prevalence: "Hiếm", keynote: "Gây dãn ống mật chủ và đường mật trong gan, thường ngấm thuốc dần thì muộn." },
+                    { name: "Ung thư bóng Vater (Ampullary Carcinoma)", prevalence: "Hiếm", keynote: "Khối nhỏ tá tràng D2 gây 'dấu hiệu nòng súng kép' (dãn OMC và ống tụy chính)." },
+                    { name: "Di căn túi mật / đường mật", prevalence: "Rất hiếm", keynote: "Các nốt ngấm thuốc thành túi mật ở bệnh nhân đã có ung thư nguyên phát (Melanoma, K vú...)." }
+                ]
+            },
+            {
+                organ: "Tụy (Pancreas)",
+                benign: [
+                    { name: "Viêm tụy cấp (Acute Pancreatitis)", prevalence: "Phổ biến", keynote: "Tuyến tụy phù nề, lớn ra, thâm nhiễm mỡ quanh tụy, có dịch quanh tụy. Đánh giá hoại tử tụy ở thì muộn (60-70s)." },
+                    { name: "Viêm tụy mạn (Chronic Pancreatitis)", prevalence: "Khá phổ biến", keynote: "Tụy teo nhỏ, bờ không đều, VÔI HÓA dọc theo nhu mô tụy, dãn ống tuỵ chính dạng chuỗi hạt." },
+                    { name: "Nang giả tụy (Pseudocyst)", prevalence: "10-20% sau viêm", keynote: "Ổ tụ dịch có vỏ bao xơ rõ (không có biểu mô), thường nằm quanh tụy (hậu cung mạc nối)." },
+                    { name: "U nang thanh dịch tụy (SCA)", prevalence: "1-2% u tụy", keynote: "Hình ảnh 'tổ ong' (microcystic), vô số nang nhỏ <2cm, có sẹo vôi hóa hình sao ở trung tâm. Hoàn toàn lành tính." },
+                    { name: "U nhú nhầy ống nhánh (Branch-duct IPMN)", prevalence: "Phát hiện tình cờ", keynote: "Cấu trúc dạng nang nhiều thùy thông thương với ống tuỵ chính. Khả năng ác tính hóa thấp." }
+                ],
+                malignant: [
+                    { name: "Ung thư biểu mô tuyến tụy (Adenocarcinoma)", prevalence: "90% K tụy", keynote: "Khối nghèo mạch (giảm đậm độ so với tụy bình thường ở thì tụy 40-50s). Gây tắc nghẽn ống tụy và ống mật chủ." },
+                    { name: "U thần kinh nội tiết tụy (PNET ác tính)", prevalence: "1-2% K tụy", keynote: "Ngấm thuốc RẤT MẠNH (hypervascular) ở thì động mạch, có thể xâm lấn mạch máu hoặc di căn gan." },
+                    { name: "IPMN ống chính ác tính (Main-duct IPMN)", prevalence: "Nguy cơ K 50-70%", keynote: "Dãn ống tụy chính lan tỏa > 5-10mm, có nốt thành (mural nodule) ngấm thuốc bên trong ống tụy." },
+                    { name: "U nang nhầy tụy (MCN)", prevalence: "Thường gặp thân/đuôi (Nữ)", keynote: "Nang lớn (macrocystic), ít vách, KHÔNG thông ống tụy. Có vôi hóa ngoại vi vỏ nang là dấu hiệu báo động." },
+                    { name: "Di căn tụy", prevalence: "Hiếm gặp", keynote: "Khối đa ổ, tính chất ngấm thuốc giống u nguyên phát (K thận tế bào sáng di căn sẽ ngấm thuốc rất mạnh)." }
+                ]
+            },
+            {
+                organ: "Thận (Kidneys)",
+                benign: [
+                    { name: "Nang thận đơn thuần (Simple Cyst)", prevalence: "50% người > 50 tuổi", keynote: "Bosniak I: Đậm độ dịch (0-20 HU), thành mỏng không thấy được, không vách, nụ, KHÔNG ngấm thuốc." },
+                    { name: "Cơ mỡ mạch thận (Angiomyolipoma - AML)", prevalence: "0.3% dân số", keynote: "Khối u chứa MỠ ĐẠI THỂ (HU âm -20 đến -100). Dễ vỡ chảy máu khi > 4cm." },
+                    { name: "U tế bào lớn (Oncocytoma)", prevalence: "3-7% u đặc thận", keynote: "Khối đặc ngấm thuốc đồng nhất, thường có sẹo trung tâm hình nan hoa." },
+                    { name: "Viêm thận - bể thận cấp (Pyelonephritis)", prevalence: "Phổ biến", keynote: "Thận lớn, nhu mô ngấm thuốc thành các dải dạng tia (striated nephrogram) tỏa từ tủy ra vỏ." },
+                    { name: "Sỏi thận (Nephrolithiasis)", prevalence: "10% dân số", keynote: "Cấu trúc tăng đậm độ tự nhiên (thường >200 HU) trong đài bể thận ở thì KHÔNG tiêm thuốc." }
+                ],
+                malignant: [
+                    { name: "Ung thư TB thận thể trong (Clear Cell RCC)", prevalence: "70% K thận", keynote: "Khối hoại tử nhiều, ngấm thuốc RẤT MẠNH thì động mạch vỏ thận, thải thuốc nhanh thì nhu mô." },
+                    { name: "Ung thư TB thận thể nhú (Papillary RCC)", prevalence: "10-15% K thận", keynote: "Ngấm thuốc KÉM, phát triển chậm, ngấm thuốc đồng nhất hơn thể trong." },
+                    { name: "Ung thư TB sắc tố (Chromophobe RCC)", prevalence: "5% K thận", keynote: "Khối đồng nhất, sẹo vôi hóa trung tâm, ngấm thuốc mức độ trung bình (giữa Clear cell và Papillary)." },
+                    { name: "U biểu mô chuyển tiếp (TCC / UC đài bể thận)", prevalence: "5-10%", keynote: "Khối nằm trong đài bể thận, gây khuyết thuốc ở thì bài xuất (thì muộn 10 phút)." },
+                    { name: "U nguyên bào thận (Wilms Tumor)", prevalence: "Hay gặp ở trẻ em", keynote: "Khối u rất lớn thay thế nhu mô thận bình thường, hiếm khi vôi hóa." }
+                ]
+            },
+            {
+                organ: "Lách (Spleen)",
+                benign: [
+                    { name: "Nang lách (Splenic Cyst)", prevalence: "Khá phổ biến", keynote: "Nang dịch đơn thuần, thành mỏng, có thể do ký sinh trùng (Kén sán chó - bao gồm màng trong màng và vôi hóa vách)." },
+                    { name: "U máu lách (Hemangioma)", prevalence: "U lành lách phổ biến nhất", keynote: "Động học ngấm thuốc giống u máu gan: ngấm nốt ngoại vi thì ĐM, lấp đầy trung tâm thì TMC." },
+                    { name: "Nhồi máu lách (Splenic Infarction)", prevalence: "Gặp trong thuyên tắc mạch", keynote: "Vùng giảm đậm độ hình CHÊM (wedge-shaped) ở ngoại vi, đỉnh hướng về rốn lách, KHÔNG ngấm thuốc mọi thì." },
+                    { name: "Áp xe lách (Splenic Abscess)", prevalence: "Hiếm, bệnh nhân suy giảm MD", keynote: "Ổ giảm đậm độ dịch, thành ngấm thuốc, có thể có bọt khí bên trong." },
+                    { name: "Sarcoidosis lách", prevalence: "Bệnh lý hệ thống", keynote: "Lách to kèm theo rất nhiều nốt nhỏ giảm đậm độ rải rác khắp nhu mô lách, kèm hạch rốn lách/ổ bụng." }
+                ],
+                malignant: [
+                    { name: "Lymphoma lách (Thứ phát/Nguyên phát)", prevalence: "K lách phổ biến nhất", keynote: "Lách rất to (Splenomegaly), đa nốt giảm đậm độ nghèo mạch, kèm hạch to nhiều nơi." },
+                    { name: "Di căn lách (Splenic Metastases)", prevalence: "Hiếm gặp, hay từ K hắc tố", keynote: "Đa nốt ngấm thuốc bất thường, thường xuất hiện ở giai đoạn muộn của ung thư." },
+                    { name: "Angiosarcoma lách", prevalence: "U ác tính nguyên phát hiếm", keynote: "Khối u lớn hoại tử, xuất huyết nhiều, ngấm thuốc rất mạnh và lộn xộn ở thì động mạch." },
+                    { name: "Leukemia thâm nhiễm lách", prevalence: "Bệnh lý máu", keynote: "Lách to khổng lồ, đậm độ nhu mô lách đồng nhất nhưng có thể có các ổ nhồi máu nhỏ do tăng đông." },
+                    { name: "Plasmacytoma lách", prevalence: "Hiếm", keynote: "Khối u đặc thay thế nhu mô lách, phát triển liên quan đến đa u tủy xương (Multiple Myeloma)." }
+                ]
+            },
+            {
+                organ: "Dạ dày (Stomach)",
+                benign: [
+                    { name: "Viêm loét dạ dày (Peptic Ulcer)", prevalence: "Rất phổ biến", keynote: "Dày thành dạ dày khu trú hoặc lan tỏa, có thể thấy ổ đọng thuốc cản quang (ổ loét), kèm thâm nhiễm mỡ nhẹ." },
+                    { name: "Polyp dạ dày (Gastric Polyp)", prevalence: "Phổ biến", keynote: "Khối lồi nhỏ vào trong lòng dạ dày, ngấm thuốc đồng nhất, cần nội soi sinh thiết để phân biệt." },
+                    { name: "U cơ trơn (Leiomyoma)", prevalence: "U lành mô đệm", keynote: "Khối dưới niêm mạc, ngấm thuốc đồng nhất, ranh giới rõ, không hoại tử (để phân biệt với GIST)." },
+                    { name: "Thoát vị hoành (Hiatal Hernia)", prevalence: "Khá phổ biến", keynote: "Phần tâm vị hoặc phình vị dạ dày chui lên lồng ngực qua lỗ tâm thần thực quản của cơ hoành." },
+                    { name: "Tụy lạc chỗ (Ectopic Pancreas)", prevalence: "Bẩm sinh", keynote: "Khối nhỏ dạng nốt ở thành dạ dày (thường là hang vị), ngấm thuốc giống hệt nhu mô tụy." }
+                ],
+                malignant: [
+                    { name: "Ung thư biểu mô tuyến dạ dày (Gastric Adenocarcinoma)", prevalence: "K dạ dày phổ biến nhất", keynote: "Dày thành bất thường (>5mm khi dạ dày căng chướng), gây hẹp lòng, cứng, thâm nhiễm mỡ mạc nối và hạch bờ cong." },
+                    { name: "GIST dạ dày (Gastrointestinal Stromal Tumor)", prevalence: "U trung mô", keynote: "Khối lớn phát triển ngoạm ra ngoài (exophytic), hoại tử trung tâm nhiều, ngấm thuốc mạnh ở ngoại vi." },
+                    { name: "Lymphoma dạ dày (MALT / DLBCL)", prevalence: "5% K dạ dày", keynote: "Dày thành dạ dày RẤT NHIỀU (>2-3cm) nhưng không gây hẹp tắc lòng sớm, hạch to bao quanh tụy." },
+                    { name: "U thần kinh nội tiết (Carcinoid Tumor)", prevalence: "Hiếm", keynote: "Nốt nhỏ ngấm thuốc cực kỳ mạnh ở thì ĐM (hypervascular), đa ổ." },
+                    { name: "Di căn dạ dày", prevalence: "Hiếm (Từ vú, Melanoma)", keynote: "Dày thành thâm nhiễm giống hình ảnh linitis plastica (dạ dày hình bình nước)." }
+                ]
+            },
+            {
+                organ: "Ruột non (Small Intestine)",
+                benign: [
+                    { name: "Bệnh Crohn (Viêm ruột từng vùng)", prevalence: "Bệnh lý tự miễn", keynote: "Dày thành ruột từng đoạn (hay gặp cuối hồi tràng), dấu hiệu 'hình bia' (target sign), 'răng lược' (vasa recta cương tụ)." },
+                    { name: "Tắc ruột cơ học (SBO)", prevalence: "Cấp cứu phổ biến (do dính)", keynote: "Các quai ruột non dãn căng (>3cm) chứa dịch/khí trên điểm tắc, xẹp dưới điểm tắc. Dấu hiệu mỏm chim tại vùng chuyển tiếp." },
+                    { name: "Lồng ruột (Intussusception)", prevalence: "Hay gặp ở trẻ em", keynote: "Dấu hiệu 'hình bia' (target sign) cắt ngang, giả thận (pseudo-kidney) cắt dọc do quai ruột này chui vào quai kia." },
+                    { name: "Túi thừa Meckel (Meckel's Diverticulum)", prevalence: "2% dân số", keynote: "Cấu trúc dạng túi chột xuất phát từ hồi tràng, cách góc hồi manh tràng ~60cm, có thể viêm đỏ ngấm thuốc." },
+                    { name: "U mỡ ruột non (Lipoma)", prevalence: "Hiếm", keynote: "Khối dưới niêm mạc tỷ trọng mỡ (-50 đến -100 HU), có thể là nguyên nhân dẫn (lead point) gây lồng ruột ở người lớn." }
+                ],
+                malignant: [
+                    { name: "Ung thư biểu mô tuyến ruột non (Adenocarcinoma)", prevalence: "Rất hiếm", keynote: "Dày thành ruột non không đối xứng dạng vòng nhẫn, hẹp tắc lòng ruột (apple-core lesion), hay gặp ở tá tràng/hỗng tràng." },
+                    { name: "GIST ruột non", prevalence: "Khá phổ biến ở ruột non", keynote: "Khối lớn giàu mạch, xuất phát từ thành ruột phát triển ra ngoài mạc treo, hoại tử nhiều." },
+                    { name: "Lymphoma ruột non", prevalence: "Hay gặp ở hồi tràng", keynote: "Dày thành ruột dạng phình to (aneurysmal dilatation) thay vì hẹp tắc, không có thâm nhiễm mỡ dày đặc như K biểu mô." },
+                    { name: "U thần kinh nội tiết (Carcinoid)", prevalence: "K ruột non phổ biến nhất", keynote: "Khối nhỏ ở thành ruột, ngấm thuốc mạnh, nhưng tạo phản ứng XƠ HÓA mạc treo lân cận gây co kéo các quai ruột thành hình sao." },
+                    { name: "Di căn ruột non", prevalence: "Từ K melanoma, phổi", keynote: "Khối u đa ổ gây lồng ruột hoặc nốt bám dính dọc theo mạc treo ruột non." }
+                ]
+            },
+            {
+                organ: "Đại trực tràng (Colon & Rectum)",
+                benign: [
+                    { name: "Viêm ruột thừa cấp (Acute Appendicitis)", prevalence: "Cấp cứu số 1", keynote: "Ruột thừa đường kính >6mm, thành dày ngấm thuốc, thâm nhiễm mỡ quanh RT, sỏi phân (appendicolith)." },
+                    { name: "Viêm túi thừa đại tràng (Diverticulitis)", prevalence: "Phổ biến (người già)", keynote: "Dày thành ĐT khu trú cạnh một túi thừa, thâm nhiễm mỡ rất dày đặc xung quanh, có thể áp xe/khí tự do." },
+                    { name: "Viêm loét đại tràng chảy máu (UC)", prevalence: "Bệnh lý tự miễn", keynote: "Dày thành đại tràng liên tục từ trực tràng lên, mất cấu trúc nếp nếp gấp (ống chì), ngấm thuốc niêm mạc mạnh." },
+                    { name: "Polyp tuyến (Adenomatous Polyp)", prevalence: "Cực kỳ phổ biến", keynote: "Nụ sùi ở niêm mạc nhô vào lòng đại tràng, ngấm thuốc. Kích thước >2cm nguy cơ K hóa rất cao." },
+                    { name: "Xoắn đại tràng (Volvulus)", prevalence: "Cấp cứu ngoại khoa", keynote: "Dấu hiệu 'hạt cà phê' (Coffee bean sign) đặc trưng của xoắn đại tràng Sigma, vòng xoắn hình mỏm chim." }
+                ],
+                malignant: [
+                    { name: "Ung thư biểu mô tuyến ĐTT (Colorectal Adenocarcinoma)", prevalence: "Ung thư rất phổ biến", keynote: "Dày thành đại tràng khu trú, dấu hiệu 'lõi táo' (apple-core) gây hẹp tắc lòng, thâm nhiễm mỡ và hạch vùng." },
+                    { name: "Lymphoma đại tràng", prevalence: "Hiếm", keynote: "Dày thành khu trú vùng manh tràng rất lớn nhưng lòng ruột ít bị hẹp khít như Adenocarcinoma." },
+                    { name: "Ung thư ống hậu môn (Anal Squamous Cell Carcinoma)", prevalence: "Nhiễm HPV", keynote: "Khối ở vùng trực tràng thấp/ống hậu môn, ngấm thuốc mạnh, kèm hạch bẹn to." },
+                    { name: "GIST trực tràng", prevalence: "Hiếm", keynote: "Khối ranh giới rõ, hoại tử nhiều, nằm ở thành trực tràng, ngấm thuốc mạnh." },
+                    { name: "Di căn phúc mạc vùng tiểu khung", prevalence: "Giai đoạn muộn", keynote: "Các nốt u rơi vãi bám thanh mạc trực tràng / rãnh đại tràng, dịch báng ổ bụng." }
+                ]
+            },
+            {
+                organ: "Tuyến thượng thận (Adrenal Glands)",
+                benign: [
+                    { name: "Adenoma tuyến thượng thận (giàu mỡ)", prevalence: "U TT phổ biến nhất", keynote: "Tỷ trọng không thuốc RẤT THẤP (<10 HU) do chứa lipid. Thải thuốc (Wash-out) tuyệt đối > 60% ở thì muộn 15p." },
+                    { name: "Adenoma tuyến thượng thận (nghèo mỡ)", prevalence: "30% Adenoma", keynote: "Tỷ trọng không thuốc >10 HU, NHƯNG vẫn có Wash-out tuyệt đối > 60% ở thì muộn (dấu hiệu phân biệt với di căn)." },
+                    { name: "Myelolipoma", prevalence: "Hiếm", keynote: "Khối chứa MỠ ĐẠI THỂ rất rõ (-50 đến -100 HU) tương tự AML của thận. Hoàn toàn lành tính." },
+                    { name: "Pheochromocytoma (Lành tính)", prevalence: "10% ngoài tuyến, 10% 2 bên", keynote: "Quy tắc 10%. Khối ngấm thuốc CỰC KỲ MẠNH, có hoại tử/nang hóa bên trong. Cấm sinh thiết do nguy cơ cơn bão Catecholamine." },
+                    { name: "Xuất huyết thượng thận cấp", prevalence: "Sau chấn thương / nhiễm trùng", keynote: "Khối tăng tỷ trọng tự nhiên (60-80 HU) thì không thuốc, giảm kích thước dần theo thời gian." }
+                ],
+                malignant: [
+                    { name: "Di căn thượng thận (Adrenal Metastasis)", prevalence: "Ác tính phổ biến nhất", keynote: "Từ K phổi, K vú. Tỷ trọng không thuốc cao (>10 HU), ngấm thuốc viền/không đồng nhất, Wash-out thì muộn THẤP (<60%)." },
+                    { name: "Ung thư biểu mô vỏ TT (ACC)", prevalence: "1-2/1 triệu người", keynote: "Khối u rất lớn (>6cm), hoại tử, vôi hóa lấm tấm, xâm lấn tĩnh mạch chủ dưới." },
+                    { name: "Neuroblastoma", prevalence: "U ác tính TT phổ biến nhất trẻ em", keynote: "Khối u lớn ở trẻ em, VÔI HÓA THÔ (>80% trường hợp), bao bọc các mạch máu nhưng hiếm khi xâm lấn." },
+                    { name: "Pheochromocytoma (Ác tính)", prevalence: "10% Pheo", keynote: "Chẩn đoán ác tính chỉ khi có di căn hạch vùng, xương, phổi, gan (hình ảnh CT tại tuyến giống hệt thể lành)." },
+                    { name: "Lymphoma thượng thận", prevalence: "Thường thứ phát 2 bên", keynote: "Khối lớn ngấm thuốc kém 2 bên thượng thận, duy trì hình dạng (bờ bảo tồn) nhưng kích thước khổng lồ." }
+                ]
+            }
+        ];
+
+        // --- ICONS ---
+        const IconBrain = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>;
+        const IconActivity = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>;
+        const IconMonitor = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>;
+        const IconBook = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>;
+        const IconChevronDown = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>;
+        const IconInfo = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>;
+        const IconSliders = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="21" y2="14"/><line x1="4" x2="20" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="14"/><line x1="12" x2="12" y1="10" y2="3"/></svg>;
+        const IconClock = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
+
+        // --- BỘ NÃO MÔ PHỎNG ĐỘNG HỌC THUỐC VÀ HÌNH THÁI HỌC ---
+        const CTScanSVG = ({ organ, pathology, phase, isPathology }) => {
+            const getColors = () => {
+                switch(phase) {
+                    case 'NC': return { aorta: '#444', liver: '#666', kidney: '#666', panc: '#666', spleen: '#666', bowel: '#444', stoma: '#333' }; 
+                    case 'ART': return { aorta: '#fff', liver: '#777', kidney: '#aaa', panc: '#aaa', spleen: '#ccc', bowel: '#888', stoma: '#888' }; // Lách ngấm loang lổ mạnh (Zebra spleen)
+                    case 'PV': return { aorta: '#ddd', liver: '#999', kidney: '#888', panc: '#888', spleen: '#999', bowel: '#aaa', stoma: '#aaa' }; // Gan sáng nhất, Lách đồng nhất
+                    case 'DEL': return { aorta: '#888', liver: '#777', kidney: '#777', panc: '#777', spleen: '#777', bowel: '#666', stoma: '#666' }; 
+                    default: return { aorta: '#444', liver: '#666', kidney: '#666', panc: '#666', spleen: '#666', bowel: '#444', stoma: '#333' };
+                }
+            };
+            const c = getColors();
+
+            // THUẬT TOÁN NHẬN DIỆN VÀ VẼ BỆNH LÝ THÔNG MINH
+            const renderLesion = () => {
+                if (!isPathology) return null;
+                const name = pathology.toLowerCase();
+
+                // 1. TỌA ĐỘ GIẢI PHẪU (Dựa theo organ đang chọn)
+                let x = 150, y = 150, rx = 30, ry = 30;
+                if (organ.includes("Gan")) { x = 140; y = 160; rx = 35; ry = 35; }
+                else if (organ.includes("Mật")) { x = 110; y = 220; rx = 15; ry = 25; }
+                else if (organ.includes("Tụy")) { x = 220; y = 190; rx = 40; ry = 15; }
+                else if (organ.includes("Lách")) { x = 320; y = 200; rx = 25; ry = 35; }
+                else if (organ.includes("Dạ dày")) { x = 220; y = 170; rx = 40; ry = 30; }
+                else if (organ.includes("Thận")) { x = 120; y = 240; rx = 30; ry = 45; } // Mặc định thận phải
+                else if (organ.includes("thượng thận")) { x = 115; y = 175; rx = 15; ry = 15; }
+                else if (organ.includes("Ruột") || organ.includes("Đại tràng")) { x = 200; y = 240; rx = 25; ry = 25; }
+
+                // 2. MÀU SẮC ĐỘNG HỌC THUỐC (Theo Phases)
+                const isART = phase === 'ART';
+                const isPV = phase === 'PV';
+                const isDEL = phase === 'DEL';
+
+                const fluidColor = '#0f172a'; // Dịch (Đen)
+                const fatColor = '#000000'; // Mỡ (Đen tuyền)
+                const calcColor = '#ffffff'; // Vôi hóa (Trắng)
+                // U giàu mạch (Hypervascular): Sáng mạnh thì ĐM, thải thuốc thì Muộn
+                const hyperColor = isART ? '#f1f5f9' : (isPV ? '#94a3b8' : '#475569'); 
+                // U nghèo mạch (Hypovascular): Tối thì ĐM, ngấm dần hoặc vẫn tối
+                const hypoColor = isART ? '#334155' : (isPV ? '#475569' : '#64748b'); 
+                // Thành ống tiêu hóa ngấm thuốc
+                const wallColor = (isART || isPV) ? '#cbd5e1' : '#64748b'; 
+
+                // --- 3. PATTERNS NHẬN DIỆN HÌNH THÁI HỌC ---
+
+                // 3.1 Nhóm Nang / Dịch / Áp xe
+                if ((name.includes("nang") && !name.includes("nhầy")) || name.includes("áp xe")) {
+                    const hasRim = name.includes("áp xe") || name.includes("ký sinh trùng");
+                    const rimColor = hasRim ? (isPV || isDEL ? '#94a3b8' : '#475569') : 'transparent';
+                    return (
+                        <g className="svg-ct">
+                            <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={fluidColor} stroke={rimColor} strokeWidth={hasRim ? 4 : 1} />
+                            {hasRim && <ellipse cx={x} cy={y} rx={rx-5} ry={ry-5} fill="none" stroke="#1e293b" strokeWidth={2} />} {/* Dấu hiệu viền đôi (Double target) */}
+                            {name.includes("áp xe") && <circle cx={x-10} cy={y-10} r={5} fill="#000" />} {/* Bọt khí trong áp xe */}
+                        </g>
+                    );
+                }
+
+                // 3.2 Nhóm Sỏi / Vôi hóa
+                if (name.includes("sỏi") || name.includes("vôi hóa") || name.includes("mạn")) {
+                    return (
+                        <g className="svg-ct">
+                            <ellipse cx={x} cy={y} rx={5} ry={5} fill={calcColor} style={{filter: "drop-shadow(0 0 4px white)"}} />
+                            {name.includes("mạn") && <ellipse cx={x+15} cy={y-5} rx={3} ry={3} fill={calcColor} />}
+                        </g>
+                    );
+                }
+
+                // 3.3 Nhóm chứa Mỡ đại thể (AML, Myelolipoma)
+                if (name.includes("mỡ") || name.includes("myelolipoma")) {
+                    return <ellipse cx={x} cy={y} rx={rx-5} ry={ry-5} fill={fatColor} className="svg-ct" />;
+                }
+
+                // 3.4 Nhóm Bệnh lý Ống tiêu hóa (Dạ dày, Ruột non, Đại tràng)
+                if (organ.includes("Dạ dày") || organ.includes("Ruột") || organ.includes("Đại tràng")) {
+                    // Viêm loét, Crohn, Túi thừa: Dày thành, ngấm thuốc niêm mạc (Target sign), có thể có ổ loét
+                    if (name.includes("loét") || name.includes("crohn") || name.includes("viêm")) {
+                        return (
+                            <g className="svg-ct">
+                                <ellipse cx={x} cy={y} rx={rx+10} ry={ry+10} fill="#334155" /> {/* Lớp cơ mỡ dày */}
+                                <ellipse cx={x} cy={y} rx={rx+5} ry={ry+5} fill={wallColor} /> {/* Niêm mạc ngấm thuốc mạnh */}
+                                <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={fluidColor} /> {/* Lòng ruột */}
+                                {/* Ổ loét đọng thuốc (Ulcer crater) */}
+                                {name.includes("loét") && (isART || isPV) && (
+                                    <path d={`M ${x-15},${y+ry-2} A 10 10 0 0 0 ${x+15},${y+ry-2} Z`} fill="#f8fafc" />
+                                )}
+                            </g>
+                        );
+                    }
+                    // K biểu mô (Adenocarcinoma): Hẹp lòng không đều (Apple-core)
+                    if (name.includes("biểu mô") || name.includes("apple") || name.includes("adenocarcinoma")) {
+                        return (
+                            <g className="svg-ct">
+                                <ellipse cx={x} cy={y} rx={rx+15} ry={ry+15} fill="#1e293b" /> {/* Khối u sần sùi ngoài thành */}
+                                <path d={`M ${x-rx},${y} C ${x-10},${y-20} ${x+10},${y-20} ${x+rx},${y} C ${x+10},${y+20} ${x-10},${y+20} ${x-rx},${y}`} fill={wallColor} /> {/* Khối u xâm lấn lòng */}
+                                <path d={`M ${x-rx+5},${y} C ${x-5},${y-10} ${x+5},${y-10} ${x+rx-5},${y} C ${x+5},${y+10} ${x-5},${y+10} ${x-rx+5},${y}`} fill={fluidColor} /> {/* Lòng ruột hẹp khít */}
+                            </g>
+                        );
+                    }
+                    // GIST / U cơ trơn: Khối phát triển lồi ra ngoài (Exophytic)
+                    if (name.includes("gist") || name.includes("cơ trơn")) {
+                        return (
+                            <g className="svg-ct">
+                                <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={fluidColor} stroke="#64748b" strokeWidth={3} /> {/* Lòng ruột bình thường */}
+                                <circle cx={x+rx+10} cy={y} r={25} fill={hyperColor} /> {/* Khối u lồi ra ngoài */}
+                                {name.includes("gist") && <circle cx={x+rx+10} cy={y} r={10} fill={fluidColor} />} {/* Hoại tử trung tâm GIST */}
+                            </g>
+                        );
+                    }
+                    // Tắc ruột / Xoắn: Quai ruột dãn to + Mức dịch khí
+                    if (name.includes("tắc") || name.includes("xoắn")) {
+                        return (
+                            <g className="svg-ct">
+                                <circle cx={x} cy={y} r={rx+15} fill={fluidColor} stroke="#64748b" strokeWidth={2} />
+                                <path d={`M ${x-rx-15},${y} A ${rx+15} ${rx+15} 0 0 1 ${x+rx+15},${y} Z`} fill="#111" /> {/* Mức khí (Đen) ở nửa trên */}
+                                {name.includes("xoắn") && <path d={`M ${x},${y-rx-15} L ${x},${y+rx+15}`} stroke="#64748b" strokeWidth={3} />} {/* Dấu hạt cà phê */}
+                            </g>
+                        );
+                    }
+                    // Lồng ruột: Dấu hiệu hình bia (Target sign intussusception)
+                    if (name.includes("lồng")) {
+                        return (
+                            <g className="svg-ct">
+                                <circle cx={x} cy={y} r={rx+10} fill="#334155" />
+                                <circle cx={x} cy={y} r={rx+2} fill={fatColor} /> {/* Mỡ mạc treo bị kéo vào */}
+                                <circle cx={x} cy={y} r={rx-5} fill={wallColor} /> {/* Quai ruột lồng bên trong */}
+                                <circle cx={x} cy={y} r={rx-10} fill={fluidColor} />
+                            </g>
+                        );
+                    }
+                }
+
+                // 3.5 Các bệnh lý đặc thù của Lách
+                if (organ.includes("Lách")) {
+                    // Nhồi máu lách: Vùng khuyết thuốc hình chêm (Wedge-shaped)
+                    if (name.includes("nhồi máu")) {
+                        return <path d={`M ${x},${y} L ${x-25},${y-30} A 35 35 0 0 1 ${x+20},${y-30} Z`} fill="#1e293b" className="svg-ct" />;
+                    }
+                    // Lymphoma / Di căn: Đa nốt giảm đậm độ
+                    if (name.includes("lymphoma") || name.includes("di căn")) {
+                        return (
+                            <g className="svg-ct">
+                                <circle cx={x-10} cy={y-10} r={8} fill={hypoColor} />
+                                <circle cx={x+15} cy={y+5} r={12} fill={hypoColor} />
+                                <circle cx={x-5} cy={y+15} r={6} fill={hypoColor} />
+                            </g>
+                        );
+                    }
+                }
+
+                // 3.6 Các bệnh lý đặc thù của Gan
+                if (organ.includes("Gan")) {
+                    // U máu (Hemangioma)
+                    if (name.includes("u máu")) {
+                        return (
+                            <g className="svg-ct">
+                                <circle cx={x} cy={y} r={35} fill={hypoColor} />
+                                {isART && <circle cx={x} cy={y} r={35} fill="none" stroke={hyperColor} strokeWidth={6} strokeDasharray="10 15" />}
+                                {(isPV || isDEL) && <circle cx={x} cy={y} r={35} fill={hyperColor} />}
+                            </g>
+                        );
+                    }
+                    // FNH: U giàu mạch + Sẹo trung tâm
+                    if (name.includes("fnh")) {
+                        return (
+                            <g className="svg-ct">
+                                <circle cx={x} cy={y} r={35} fill={hyperColor} />
+                                {/* Sẹo: Tối sớm, sáng muộn */}
+                                <path d={`M ${x},${y-15} L ${x},${y+15} M ${x-15},${y} L ${x+15},${y} M ${x-10},${y-10} L ${x+10},${y+10}`} stroke={isDEL ? '#f1f5f9' : '#1e293b'} strokeWidth={4} />
+                            </g>
+                        );
+                    }
+                    // Di căn gan: Mắt bò (Bull's eye)
+                    if (name.includes("di căn")) {
+                        return (
+                            <g className="svg-ct">
+                                <circle cx={x} cy={y} r={25} fill="#1e293b" /> {/* Quầng mờ */}
+                                <circle cx={x} cy={y} r={20} fill={wallColor} /> {/* Viền ngấm thuốc */}
+                                <circle cx={x} cy={y} r={12} fill="#0f172a" /> {/* Lõi hoại tử */}
+                            </g>
+                        );
+                    }
+                    // HCC / Adenoma: Wash-in / Wash-out
+                    if (name.includes("hcc") || name.includes("adenoma")) {
+                        return (
+                            <g className="svg-ct">
+                                <circle cx={x} cy={y} r={35} fill={hyperColor} />
+                                {name.includes("hcc") && (isPV || isDEL) && <circle cx={x} cy={y} r={35} fill="none" stroke="#f1f5f9" strokeWidth={2} />} {/* Vỏ bọc ngấm thuốc muộn */}
+                            </g>
+                        );
+                    }
+                }
+
+                // 3.7 Các bệnh lý đặc thù của Tụy
+                if (organ.includes("Tụy")) {
+                    // K Tụy (Adenocarcinoma): Khối nghèo mạch gây dãn ống tụy
+                    if (name.includes("adenocarcinoma") || name.includes("biểu mô tuyến")) {
+                        return (
+                            <g className="svg-ct">
+                                <ellipse cx={x} cy={y} rx={25} ry={20} fill={hypoColor} />
+                                <path d={`M ${x+25},${y} L ${x+60},${y}`} stroke={fluidColor} strokeWidth={6} strokeLinecap="round" />
+                            </g>
+                        );
+                    }
+                    // PNET: Khối cực kỳ giàu mạch
+                    if (name.includes("pnet") || name.includes("nội tiết")) {
+                        return <circle cx={x} cy={y} r={15} fill={hyperColor} className="svg-ct" />;
+                    }
+                    // IPMN: Dãn ống tụy chính khổng lồ
+                    if (name.includes("ipmn")) {
+                        return <path d={`M ${x-20},${y} C ${x},${y-15} ${x+30},${y+10} ${x+60},${y}`} stroke={fluidColor} strokeWidth={12} fill="none" strokeLinecap="round" className="svg-ct" />;
+                    }
+                }
+
+                // 3.8 Các bệnh lý đặc thù của Hệ Mật
+                if (organ.includes("Mật")) {
+                    // Viêm túi mật: Thành dày, dịch quanh túi mật
+                    if (name.includes("viêm")) {
+                        return (
+                            <g className="svg-ct">
+                                <ellipse cx={x} cy={y} rx={rx+8} ry={ry+8} fill="#334155" />
+                                <ellipse cx={x} cy={y} rx={rx+5} ry={ry+5} fill={wallColor} />
+                                <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={fluidColor} />
+                                <ellipse cx={x} cy={y+ry+5} rx={rx+12} ry={10} fill={fluidColor} opacity="0.5" />
+                            </g>
+                        );
+                    }
+                    // Polyp: Nốt ngấm thuốc gắn trên thành
+                    if (name.includes("polyp")) {
+                        return (
+                            <g className="svg-ct">
+                                <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={fluidColor} stroke="#64748b" strokeWidth={2} />
+                                <circle cx={x-rx+5} cy={y} r={4} fill={wallColor} />
+                            </g>
+                        );
+                    }
+                    // K túi mật: Khối đặc lấp đầy lòng
+                    if (name.includes("ung thư") || name.includes("carcinoma")) {
+                        return <ellipse cx={x} cy={y} rx={rx+5} ry={ry+5} fill={hypoColor} className="svg-ct" />;
+                    }
+                }
+
+                // 3.9 FALLBACK CHUNG CHO CÁC KHỐI ĐẶC CÒN LẠI (RCC, Pheo, Lymphoma...)
+                const isHyper = name.includes("rcc") || name.includes("pheo") || name.includes("tế bào sáng");
+                const massColor = isHyper ? hyperColor : hypoColor;
+
+                return (
+                    <g className="svg-ct">
+                        <circle cx={x} cy={y} r={rx - 5} fill={massColor} />
+                        {isHyper && name.includes("rcc") && <circle cx={x} cy={y} r={10} fill={fluidColor} opacity="0.5" />} {/* Lõi hoại tử của RCC */}
+                    </g>
+                );
+            };
+
+            return (
+                <svg viewBox="0 0 400 400" className="w-full h-full bg-black rounded" xmlns="http://www.w3.org/2000/svg">
+                    {/* Nền cơ thể */}
+                    <ellipse cx="200" cy="200" rx="180" ry="140" fill="#1a1a1a" stroke="#333" strokeWidth="2" />
+                    
+                    {/* Cột sống & ĐM Chủ & TM Chủ */}
+                    <path d="M180,300 L220,300 L210,330 L190,330 Z" fill="#ccc" />
+                    <circle cx="200" cy="290" r="15" fill="#ddd" />
+                    <circle cx="215" cy="270" r="12" fill={c.aorta} className="svg-ct" /> {/* Động mạch chủ */}
+                    <circle cx="185" cy="270" r="15" fill={phase === 'PV' ? '#ddd' : '#555'} className="svg-ct" /> {/* TM Chủ Dưới */}
+                    
+                    {/* CƠ QUAN GIẢI PHẪU NỀN */}
+                    
+                    {/* Gan */}
+                    {(organ.includes("Gan") || organ.includes("Mật")) && (
+                        <path d="M 40,180 C 40,80 300,100 280,160 C 260,200 100,280 40,180" fill={c.liver} className="svg-ct" />
+                    )}
+                    
+                    {/* Túi mật */}
+                    {organ.includes("Mật") && (
+                        <ellipse cx="110" cy="220" rx="15" ry="25" transform="rotate(-30 110 220)" fill="#111" stroke="#333" strokeWidth="2" />
+                    )}
+                    
+                    {/* Lách */}
+                    {organ.includes("Lách") && (
+                        <path d="M 360,200 C 360,140 280,140 280,180 C 280,240 340,280 360,200" fill={c.spleen} className="svg-ct" />
+                    )}
+
+                    {/* Dạ dày */}
+                    {organ.includes("Dạ dày") && (
+                        <path d="M 180,150 C 240,150 280,160 260,220 C 240,280 160,220 180,150" fill={c.stoma} stroke="#555" strokeWidth="4" className="svg-ct" />
+                    )}
+
+                    {/* Thận & Thượng thận */}
+                    {(organ.includes("Thận") || organ.includes("thượng thận")) && (
+                        <g>
+                            <ellipse cx="120" cy="240" rx="30" ry="45" transform="rotate(15 120 240)" fill={c.kidney} className="svg-ct" /> {/* Thận phải */}
+                            <ellipse cx="280" cy="240" rx="30" ry="45" transform="rotate(-15 280 240)" fill={c.kidney} className="svg-ct" /> {/* Thận trái */}
+                            
+                            {organ.includes("thượng thận") && (
+                                <g>
+                                    <path d="M 110,185 L 120,170 L 130,185 Z" fill={c.panc} />
+                                    <path d="M 270,185 L 280,170 L 290,185 Z" fill={c.panc} />
+                                </g>
+                            )}
+                        </g>
+                    )}
+
+                    {/* Tụy */}
+                    {organ.includes("Tụy") && (
+                        <g>
+                            <path d="M 40,180 C 40,80 300,100 280,160 C 260,200 100,280 40,180" fill="#333" className="svg-ct" /> {/* Nền gan mờ */}
+                            <path d="M 160,200 C 180,160 260,170 280,210 C 260,200 180,190 160,200" fill={c.panc} stroke="#444" strokeWidth="5" className="svg-ct" />
+                        </g>
+                    )}
+
+                    {/* Ruột non / Đại tràng */}
+                    {(organ.includes("Ruột") || organ.includes("Đại tràng")) && (
+                        <g>
+                            <circle cx="160" cy="230" r="25" fill="#222" stroke={c.bowel} strokeWidth="4" />
+                            <circle cx="200" cy="240" r="25" fill="#222" stroke={c.bowel} strokeWidth="4" />
+                            <circle cx="240" cy="220" r="25" fill="#222" stroke={c.bowel} strokeWidth="4" />
+                            <circle cx="130" cy="200" r="20" fill="#222" stroke={c.bowel} strokeWidth="4" />
+                        </g>
+                    )}
+
+                    {/* LỚP VẼ BỆNH LÝ (Nằm trên cùng) */}
+                    {renderLesion()}
+
+                    <rect x="0" y="0" width="400" height="400" fill="none" stroke="#334155" strokeWidth="4" />
+                </svg>
+            );
+        };
+
+        // --- COMPONENT CHÍNH ---
+        function App() {
+            const [activeTab, setActiveTab] = useState("comparison");
+
+            return (
+                <div className="min-h-screen flex flex-col font-sans text-slate-800">
+                    <header className="bg-slate-900 text-white shadow-lg sticky top-0 z-50">
+                        <div className="max-w-7xl mx-auto px-4 py-6">
+                            <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+                                <div>
+                                    <h1 className="text-3xl font-bold text-teal-400 flex items-center gap-2">
+                                        <IconBrain />
+                                        CT Scan Abdomen Masterclass
+                                    </h1>
+                                    <p className="text-slate-400 mt-1 text-sm">Hướng dẫn lâm sàng từ cơ bản đến nâng cao bởi Dr. Radiology</p>
+                                </div>
+                            </div>
+                            <div className="flex gap-1 mt-8 overflow-x-auto custom-scrollbar border-b border-slate-700">
+                                <button onClick={() => setActiveTab("methodology")} className={`px-6 py-3 flex items-center gap-2 rounded-t-lg transition-colors font-medium whitespace-nowrap ${activeTab === 'methodology' ? 'bg-teal-500 text-slate-900' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>
+                                    <IconActivity /> Phương Pháp Đọc
+                                </button>
+                                <button onClick={() => setActiveTab("comparison")} className={`px-6 py-3 flex items-center gap-2 rounded-t-lg transition-colors font-medium whitespace-nowrap ${activeTab === 'comparison' ? 'bg-teal-500 text-slate-900' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>
+                                    <IconMonitor /> Hình Ảnh So Sánh (Mô phỏng Vector)
+                                </button>
+                                <button onClick={() => setActiveTab("library")} className={`px-6 py-3 flex items-center gap-2 rounded-t-lg transition-colors font-medium whitespace-nowrap ${activeTab === 'library' ? 'bg-teal-500 text-slate-900' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>
+                                    <IconBook /> Thư Viện Bệnh Lý
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+                    <main className="flex-1 max-w-7xl mx-auto w-full p-4 md:p-6 lg:p-8">
+                        {activeTab === "methodology" && <MethodologyTab />}
+                        {activeTab === "comparison" && <ComparisonTab />}
+                        {activeTab === "library" && <LibraryTab />}
+                    </main>
+                </div>
+            );
+        }
+
+        // --- TAB 1: PHƯƠNG PHÁP ĐỌC ---
+        function MethodologyTab() {
+            const phases = [
+                {
+                    time: "0s",
+                    name: "Thì Không Tiêm Thuốc (Unenhanced Phase)",
+                    color: "border-slate-400",
+                    bg: "bg-slate-100",
+                    focus: ["Vôi hóa (Sỏi tiết niệu, sỏi mật, vôi hóa mạch máu, tụy)", "Mỡ (Angiomyolipoma thận, mỡ đại thể)", "Xuất huyết cấp (Máu tụ tỷ trọng cao 60-80 HU)", "Dịch trong ổ bụng (Cổ trướng, dịch rãnh đại tràng)"],
+                    tip: "Đây là baseline bắt buộc. Nếu không có thì này, bạn sẽ nhầm lẫn vôi hóa là nốt ngấm thuốc, hoặc chảy máu rỉ rả là u ngấm thuốc."
+                },
+                {
+                    time: "15-25s",
+                    name: "Thì Động Mạch Sớm (Early Arterial Phase)",
+                    color: "border-red-400",
+                    bg: "bg-red-50",
+                    focus: ["Khảo sát giải phẫu Động mạch chủ bụng, các nhánh thân tạng, mạc treo", "Phát hiện phình mạch, bóc tách động mạch, rách động mạch", "Hệ thống mạch máu trước ghép tạng (Gan, thận)"],
+                    tip: "Thuốc chỉ mới nằm trong động mạch lớn, chưa ngấm vào nhu mô. Không dùng để đánh giá u gan."
+                },
+                {
+                    time: "35-45s",
+                    name: "Thì Động Mạch Muộn / Thì Tụy (Late Arterial / Pancreatic Phase)",
+                    color: "border-orange-400",
+                    bg: "bg-orange-50",
+                    focus: ["Phát hiện u gan giàu mạch (HCC, FNH, Adenoma)", "Phân biệt u máu", "Đánh giá ung thư tụy (Tụy ngấm thuốc mạnh nhất ở thì này, làm nổi bật u tụy nghèo mạch)"],
+                    tip: "Thời điểm vàng để chẩn đoán HCC (bắt đầu hiện tượng Wash-in). Lách ngấm thuốc lốm đốm da báo (Zebra spleen) là bình thường ở thì này."
+                },
+                {
+                    time: "65-80s",
+                    name: "Thì Tĩnh Mạch Cửa (Portal Venous Phase)",
+                    color: "border-blue-400",
+                    bg: "bg-blue-50",
+                    focus: ["Nhu mô gan ngấm thuốc tối đa (đậm nhất)", "Phát hiện đa số tổn thương ổ bụng (Áp xe, nang, khối u ruột)", "Hệ tĩnh mạch cửa, tĩnh mạch chủ dưới", "Đánh giá huyết khối tĩnh mạch"],
+                    tip: "Đây là thì quan trọng nhất của CT bụng tổng quát. Lách đã ngấm thuốc đồng nhất trở lại."
+                },
+                {
+                    time: "3-5 phút",
+                    name: "Thì Muộn / Cân Bằng (Delayed / Equilibrium Phase)",
+                    color: "border-purple-400",
+                    bg: "bg-purple-50",
+                    focus: ["Xác nhận Wash-out (thải thuốc) của HCC", "Các tổ chức xơ ngấm thuốc muộn (Cholangiocarcinoma, sẹo trung tâm FNH)", "U máu lấp đầy trung tâm hoàn toàn", "Đánh giá đường niệu trên (đài bể thận) bắt đầu bài tiết"],
+                    tip: "Phân biệt cực kỳ tốt giữa khối u gan xơ hóa (Cholangio - trắng lên ở thì muộn) và HCC (đen đi ở thì muộn)."
+                },
+                {
+                    time: "10-15 phút",
+                    name: "Thì Bài Xuất (Excretory / Urographic Phase)",
+                    color: "border-yellow-400",
+                    bg: "bg-yellow-50",
+                    focus: ["Hệ thống thu thập: Đài bể thận, Niệu quản, Bàng quang", "Phát hiện u đường bài xuất (TCC - khuyết thuốc trong lòng)", "Rò rỉ nước tiểu (urinoma) sau chấn thương"],
+                    tip: "Chỉ chụp khi có chỉ định rõ ràng về hệ niệu (CT Urography) để giảm liều tia cho bệnh nhân."
+                }
+            ];
+
+            return (
+                <div className="space-y-8 animate-fade-in">
+                    <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                        <h2 className="text-2xl font-bold text-slate-800 mb-4">Chiến lược đọc phim CT Ổ bụng đa thì</h2>
+                        <p className="text-slate-600 mb-6 leading-relaxed">
+                            Việc đọc CT bụng không phải là nhìn ngẫu nhiên. Nó đòi hỏi bạn phải hiểu rõ <strong>động học của thuốc cản quang (Contrast dynamics)</strong>. Sự khác biệt về thời gian quét (tính bằng giây) quyết định tính chất ngấm thuốc của từng loại mô bệnh học. Dưới đây là trục thời gian vàng trong chụp cắt lớp vi tính ổ bụng.
+                        </p>
+
+                        <div className="relative border-l-4 border-slate-200 ml-4 md:ml-8 space-y-8 pb-4">
+                            {phases.map((phase, idx) => (
+                                <div key={idx} className="relative pl-6 md:pl-8">
+                                    {/* Timeline dot */}
+                                    <div className={`absolute -left-3.5 top-1 w-6 h-6 rounded-full border-4 border-white ${phase.color.replace('border-', 'bg-')} shadow`}></div>
+                                    
+                                    <div className={`p-5 rounded-lg border border-slate-100 shadow-sm ${phase.bg} transition hover:shadow-md`}>
+                                        <div className="flex flex-col md:flex-row md:items-center justify-between mb-3 gap-2">
+                                            <h3 className="text-lg font-bold text-slate-800">{phase.name}</h3>
+                                            <span className="px-3 py-1 bg-white rounded-full text-sm font-semibold text-slate-600 shadow-sm inline-block w-fit">
+                                                {phase.time}
+                                            </span>
+                                        </div>
+                                        
+                                        <div className="mb-4">
+                                            <h4 className="text-sm font-semibold text-slate-700 uppercase mb-2">Mục tiêu đánh giá chính:</h4>
+                                            <ul className="list-disc pl-5 text-slate-600 space-y-1">
+                                                {phase.focus.map((item, i) => <li key={i}>{item}</li>)}
+                                            </ul>
+                                        </div>
+                                        
+                                        <div className="bg-white/60 p-3 rounded text-sm text-slate-700 border-l-4 border-teal-500 italic flex gap-2">
+                                            <IconInfo />
+                                            <span><strong>Dr. Radiology's Tip:</strong> {phase.tip}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- TAB 2: HÌNH ẢNH SO SÁNH (SỬ DỤNG INLINE SVG) ---
+        function ComparisonTab() {
+            const organs = libraryData.map(d => d.organ);
+            const [selectedOrg, setSelectedOrg] = useState(organs[0]);
+            
+            const phaseList = [
+                { id: 'NC', name: 'Không Thuốc', shortName: 'Pre-contrast' },
+                { id: 'ART', name: 'Thì Động Mạch', shortName: 'Arterial' },
+                { id: 'PV', name: 'Thì Tĩnh Mạch Cửa', shortName: 'Portal Venous' },
+                { id: 'DEL', name: 'Thì Muộn', shortName: 'Delayed' }
+            ];
+            const [activePhase, setActivePhase] = useState('PV'); 
+
+            const orgData = libraryData.find(d => d.organ === selectedOrg) || libraryData[0];
+            const diseaseOptions = [...orgData.benign, ...orgData.malignant];
+            const [pathology, setPathology] = useState(diseaseOptions[0].name);
+
+            useEffect(() => {
+                const newData = libraryData.find(d => d.organ === selectedOrg);
+                if (newData && newData.benign.length > 0) {
+                    setPathology(newData.benign[0].name);
+                    setActivePhase('PV'); 
+                }
+            }, [selectedOrg]);
+
+            const PathologyDetail = diseaseOptions.find(d => d.name === pathology);
+
+            const ImageBox = ({ title, altText, isPathology }) => (
+                <div className={`flex flex-col h-full bg-slate-900 rounded-xl overflow-hidden shadow-lg border-2 ${isPathology ? 'border-red-900/50' : 'border-teal-900/50'}`}>
+                    <div className="bg-slate-800 text-slate-200 px-4 py-3 font-semibold flex justify-between items-center border-b border-slate-700">
+                        <span className="flex items-center gap-2">
+                            {isPathology ? <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span> : <span className="w-2 h-2 rounded-full bg-teal-500"></span>}
+                            {title}
+                        </span>
+                        <span className="text-[10px] font-mono bg-teal-900/50 text-teal-300 px-2 py-1 rounded border border-teal-700">Vector Rendering</span>
+                    </div>
+                    <div className="relative flex-1 aspect-square bg-black p-2">
+                        {/* Hình ảnh Vector tĩnh lập tức hiển thị */}
+                        <CTScanSVG 
+                            organ={selectedOrg} 
+                            pathology={pathology} 
+                            phase={activePhase} 
+                            isPathology={isPathology} 
+                        />
+                        
+                        {/* Overlays */}
+                        <div className="absolute top-4 left-4 z-20 pointer-events-none">
+                            <span className="bg-black/80 text-yellow-400 px-2 py-1 rounded text-xs font-mono font-bold tracking-widest backdrop-blur-sm border border-yellow-900/50 shadow">
+                                {phaseList.find(p => p.id === activePhase)?.shortName.toUpperCase()}
+                            </span>
+                        </div>
+                        {isPathology && (
+                            <div className="absolute bottom-4 right-4 z-20 pointer-events-none text-right">
+                                <span className="bg-red-900/80 text-white px-2 py-1 rounded text-[10px] font-mono uppercase backdrop-blur-sm border border-red-700">
+                                    [Tổn thương: {pathology.split('(')[0]}]
+                                </span>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+
+            return (
+                <div className="h-auto min-h-[75vh] flex flex-col md:flex-row gap-6 animate-fade-in">
+                    {/* Control Panel */}
+                    <div className="w-full md:w-1/3 lg:w-1/4 bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col">
+                        <h3 className="text-lg font-bold text-slate-800 border-b pb-3 mb-4 flex items-center gap-2">
+                            <IconSliders /> Cấu hình mô phỏng
+                        </h3>
+                        
+                        <div className="space-y-6 flex-1">
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-semibold text-slate-700 mb-1 uppercase tracking-tight">Hệ Cơ quan</label>
+                                    <select className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-teal-500 font-medium text-slate-800 shadow-inner"
+                                        value={selectedOrg} onChange={(e) => setSelectedOrg(e.target.value)}>
+                                        {organs.map(o => <option key={o} value={o}>{o}</option>)}
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label className="block text-sm font-semibold text-slate-700 mb-1 uppercase tracking-tight">Bệnh lý</label>
+                                    <select className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-teal-500 font-medium text-slate-800 shadow-inner"
+                                        value={pathology} onChange={(e) => setPathology(e.target.value)}>
+                                        <optgroup label="Tổn thương Lành tính">
+                                            {orgData.benign.map(d => <option key={d.name} value={d.name}>{d.name}</option>)}
+                                        </optgroup>
+                                        <optgroup label="Tổn thương Ác tính">
+                                            {orgData.malignant.map(d => <option key={d.name} value={d.name}>{d.name}</option>)}
+                                        </optgroup>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="pt-4 border-t border-slate-100">
+                                <label className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-3 uppercase tracking-tight">
+                                    <IconClock /> Động học thuốc (Phases)
+                                </label>
+                                <div className="grid grid-cols-2 gap-2">
+                                    {phaseList.map(phase => (
+                                        <button key={phase.id} onClick={() => setActivePhase(phase.id)}
+                                            className={`py-2 px-1 text-[11px] font-bold rounded-lg transition-all border-2 flex items-center justify-center text-center h-12 shadow-sm
+                                                ${activePhase === phase.id 
+                                                    ? 'bg-teal-500 text-white border-teal-600 shadow-teal-200/50 transform scale-[1.02]' 
+                                                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                                                }`}>
+                                            <span>{phase.name}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="mt-4 p-4 bg-amber-50 rounded-lg border border-amber-200 shadow-sm relative overflow-hidden">
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-amber-100 rounded-bl-full -z-10"></div>
+                                <h4 className="text-sm font-bold text-amber-900 mb-2 flex items-center gap-1 uppercase tracking-tight">
+                                    <span className="text-lg">🔑</span> Chìa khóa:
+                                </h4>
+                                <p className="text-sm text-amber-800 leading-relaxed font-medium">
+                                    {PathologyDetail ? PathologyDetail.keynote : "Đang cập nhật..."}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Viewer */}
+                    <div className="w-full md:w-2/3 lg:w-3/4 flex flex-col gap-4">
+                        <div className="bg-slate-900 rounded-xl shadow-lg border border-slate-800 p-3 flex gap-3 items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-teal-500/20 p-2 rounded-lg text-teal-400"><IconActivity /></div>
+                                <p className="text-sm text-slate-300 font-mono">
+                                    Thay đổi thì chụp để quan sát <strong>Wash-in / Wash-out</strong> tại: <span className="text-teal-400 font-bold uppercase border-b border-teal-400">{phaseList.find(p => p.id === activePhase)?.name}</span>.
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 flex-1">
+                            <ImageBox title={`Giải phẫu bình thường`} altText="Normal" isPathology={false} />
+                            <ImageBox title={`Tổn thương`} altText={pathology} isPathology={true} />
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- TAB 3: THƯ VIỆN BỆNH LÝ (TỪ ĐIỂN TỔNG HỢP) ---
+        function LibraryTab() {
+            const [expandedOrgan, setExpandedOrgan] = useState(libraryData[0].organ);
+
+            return (
+                <div className="space-y-6 animate-fade-in">
+                    <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-6">
+                        <h2 className="text-2xl font-bold text-slate-800 mb-2">Từ điển Bệnh lý Ổ bụng toàn diện</h2>
+                        <p className="text-slate-600">Tuyển tập <strong>90 bệnh lý thường gặp nhất</strong> của 9 cơ quan ổ bụng. Đây là cuốn cẩm nang bỏ túi dành cho các bác sĩ chẩn đoán hình ảnh.</p>
+                    </div>
+
+                    <div className="flex flex-col md:flex-row gap-6">
+                        <div className="w-full md:w-1/4 shrink-0">
+                            <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden sticky top-24">
+                                <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 font-bold text-slate-700 uppercase text-xs tracking-wider flex items-center justify-between">
+                                    <span>Hệ Cơ Quan (9)</span>
+                                </div>
+                                <div className="flex flex-col max-h-[60vh] overflow-y-auto custom-scrollbar">
+                                    {libraryData.map(data => (
+                                        <button key={data.organ} onClick={() => setExpandedOrgan(data.organ)}
+                                            className={`px-4 py-3 text-left border-l-4 transition-colors flex justify-between items-center text-sm ${expandedOrgan === data.organ ? 'border-teal-500 bg-teal-50 text-teal-800 font-bold shadow-inner' : 'border-transparent text-slate-600 hover:bg-slate-50'}`}>
+                                            <span className="truncate pr-2">{data.organ}</span>
+                                            <IconChevronDown />
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="w-full md:w-3/4 space-y-6">
+                            {libraryData.map(data => {
+                                if (data.organ !== expandedOrgan) return null;
+                                return (
+                                    <div key={data.organ} className="animate-fade-in space-y-6">
+                                        <h3 className="text-2xl font-black text-slate-800 border-b-4 border-teal-500 inline-block pr-8 mb-4">KHẢO SÁT: {data.organ.toUpperCase()}</h3>
+                                        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                                            {/* Nhóm Lành tính */}
+                                            <div className="space-y-4">
+                                                <div className="flex items-center justify-between bg-green-50 text-green-800 px-4 py-3 rounded-xl font-black text-sm uppercase border border-green-200 shadow-sm">
+                                                    <div className="flex items-center gap-2"><div className="w-4 h-4 bg-green-500 rounded-full border-2 border-white shadow"></div> Lành tính (Benign)</div>
+                                                    <span className="bg-green-200 text-green-800 px-2 py-1 rounded text-xs">5 bệnh</span>
+                                                </div>
+                                                {data.benign.map((item, idx) => (
+                                                    <div key={idx} className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:border-teal-300 transition-colors">
+                                                        <h4 className="text-md font-bold text-slate-800 mb-1">{item.name}</h4>
+                                                        <span className="inline-block px-2 py-1 bg-slate-100 text-slate-500 text-[10px] rounded mb-3 font-bold uppercase tracking-wider">Tỉ lệ: {item.prevalence}</span>
+                                                        <div className="bg-slate-50 p-4 rounded-lg border-l-4 border-teal-500 mt-1">
+                                                            <p className="text-sm text-slate-700 font-medium italic leading-relaxed"><strong className="text-teal-700 uppercase text-xs not-italic mr-1">Chỉ điểm:</strong> {item.keynote}</p>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            {/* Nhóm Ác tính */}
+                                            <div className="space-y-4">
+                                                <div className="flex items-center justify-between bg-red-50 text-red-800 px-4 py-3 rounded-xl font-black text-sm uppercase border border-red-200 shadow-sm">
+                                                    <div className="flex items-center gap-2"><div className="w-4 h-4 bg-red-500 rounded-full border-2 border-white shadow"></div> Ác tính (Malignant)</div>
+                                                    <span className="bg-red-200 text-red-800 px-2 py-1 rounded text-xs">5 bệnh</span>
+                                                </div>
+                                                {data.malignant.map((item, idx) => (
+                                                    <div key={idx} className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:border-red-300 transition-colors">
+                                                        <h4 className="text-md font-bold text-slate-800 mb-1">{item.name}</h4>
+                                                        <span className="inline-block px-2 py-1 bg-slate-100 text-slate-500 text-[10px] rounded mb-3 font-bold uppercase tracking-wider">Tỉ lệ: {item.prevalence}</span>
+                                                        <div className="bg-slate-50 p-4 rounded-lg border-l-4 border-red-500 mt-1">
+                                                            <p className="text-sm text-slate-700 font-medium italic leading-relaxed"><strong className="text-red-700 uppercase text-xs not-italic mr-1">Chỉ điểm:</strong> {item.keynote}</p>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
